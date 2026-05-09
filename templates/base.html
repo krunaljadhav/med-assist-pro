@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{% block title %}MedAssist Pro{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ============================================================
+   GLOBAL RESET & VARIABLES
+   ============================================================ */
+:root {
+  --blue:    #2563eb;
+  --blue-l:  #dbeafe;
+  --blue-m:  #93c5fd;
+  --green:   #16a34a;
+  --green-l: #dcfce7;
+  --red:     #dc2626;
+  --red-l:   #fee2e2;
+  --yellow:  #ca8a04;
+  --yel-l:   #fef9c3;
+  --gray1:   #f8fafc;
+  --gray2:   #f1f5f9;
+  --gray3:   #e2e8f0;
+  --gray4:   #94a3b8;
+  --gray5:   #64748b;
+  --gray6:   #334155;
+  --gray7:   #1e293b;
+  --white:   #ffffff;
+  --shadow:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-m:0 4px 12px rgba(0,0,0,.1);
+  --radius:  10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: 'Nunito', system-ui, sans-serif;
+  background: var(--gray1);
+  color: var(--gray7);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font-family: inherit; }
+
+/* ============================================================
+   TOP NAVBAR
+   ============================================================ */
+.navbar {
+  background: var(--white);
+  border-bottom: 2px solid var(--blue);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(37,99,235,.08);
+}
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  margin-right: 32px;
+  text-decoration: none;
+}
+.brand-icon {
+  width: 36px; height: 36px;
+  background: var(--blue);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+}
+.brand-text { font-size: 1.15rem; font-weight: 800; color: var(--gray7); }
+.brand-text span { color: var(--blue); }
+.nav-tabs { display: flex; flex: 1; gap: 0; }
+.nav-tab {
+  display: flex; align-items: center; gap: 7px;
+  padding: 18px 20px;
+  font-size: .9rem; font-weight: 700;
+  color: var(--gray5);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  text-decoration: none;
+  transition: color .18s, border-color .18s;
+  white-space: nowrap;
+}
+.nav-tab:hover { color: var(--blue); text-decoration: none; }
+.nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.nav-tab .tab-icon { font-size: 1rem; }
+.navbar-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 10px;
+}
+.badge-model {
+  background: var(--blue-l);
+  color: var(--blue);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: .78rem;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  border: 1px solid var(--blue-m);
+}
+
+/* ============================================================
+   PAGE WRAPPER
+   ============================================================ */
+.page-wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px; width: 100%; flex: 1; }
+
+/* ============================================================
+   PAGE HEADER
+   ============================================================ */
+.page-header {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+  border-left: 5px solid var(--blue);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.page-header-left {}
+.page-header h1 { font-size: 1.65rem; font-weight: 800; color: var(--gray7); margin-bottom: 5px; }
+.page-header p  { color: var(--gray5); font-size: .92rem; line-height: 1.6; }
+.page-header-icon { font-size: 2.8rem; }
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--gray3);
+}
+.card-title {
+  font-size: 1rem; font-weight: 800; color: var(--gray7);
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--gray2);
+}
+.card-title .ct-icon { font-size: 1.1rem; }
+
+/* ============================================================
+   STAT CARDS
+   ============================================================ */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+@media(max-width:800px){ .stats-grid { grid-template-columns: repeat(2,1fr); } }
+.stat-card {
+  background: var(--white); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--gray3);
+  display: flex; align-items: center; gap: 14px;
+}
+.stat-icon-wrap {
+  width: 48px; height: 48px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; flex-shrink: 0;
+}
+.stat-val { font-size: 1.6rem; font-weight: 800; color: var(--gray7); line-height: 1; }
+.stat-label { font-size: .78rem; color: var(--gray5); margin-top: 3px; font-weight: 600; }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 11px 22px; border-radius: 8px; border: none;
+  font-size: .9rem; font-weight: 700; cursor: pointer;
+  transition: all .18s; font-family: inherit;
+  text-decoration: none;
+}
+.btn:hover { text-decoration: none; transform: translateY(-1px); box-shadow: var(--shadow-m); }
+.btn-primary   { background: var(--blue);  color: #fff; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-success   { background: var(--green); color: #fff; }
+.btn-success:hover { background: #15803d; }
+.btn-outline   { background: transparent; color: var(--blue); border: 2px solid var(--blue); }
+.btn-outline:hover { background: var(--blue-l); }
+.btn-danger    { background: transparent; color: var(--red); border: 2px solid var(--red-l); }
+.btn-danger:hover  { background: var(--red-l); }
+.btn-sm { padding: 7px 14px; font-size: .8rem; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ============================================================
+   BADGES
+   ============================================================ */
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 700; }
+.badge-blue   { background: var(--blue-l); color: var(--blue); }
+.badge-green  { background: var(--green-l); color: var(--green); }
+.badge-red    { background: var(--red-l); color: var(--red); }
+.badge-yellow { background: var(--yel-l); color: var(--yellow); }
+
+/* ============================================================
+   ALERT / DISCLAIMER BOX
+   ============================================================ */
+.alert {
+  padding: 12px 16px; border-radius: 8px;
+  font-size: .85rem; line-height: 1.6;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.alert-warning { background: var(--yel-l); border: 1px solid #fde68a; color: #92400e; }
+.alert-info    { background: var(--blue-l); border: 1px solid var(--blue-m); color: #1e40af; }
+.alert-success { background: var(--green-l); border: 1px solid #86efac; color: #14532d; }
+
+/* ============================================================
+   GRIDS
+   ============================================================ */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+@media(max-width:900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   TABLE
+   ============================================================ */
+.table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--gray3); }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+thead th { background: var(--gray2); padding: 12px 16px; text-align: left; font-weight: 700; color: var(--gray6); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+tbody td { padding: 11px 16px; border-top: 1px solid var(--gray3); color: var(--gray7); }
+tbody tr:hover td { background: var(--gray1); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer {
+  background: var(--white); border-top: 1px solid var(--gray3);
+  padding: 16px 32px;
+  text-align: center; font-size: .82rem; color: var(--gray4);
+}
+
+/* ============================================================
+   PROGRESS BAR
+   ============================================================ */
+.progress-wrap { height: 10px; background: var(--gray2); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; transition: width .7s ease; }
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--gray1); }
+::-webkit-scrollbar-thumb { background: var(--gray3); border-radius: 3px; }
+
+/* ============================================================
+   MISC UTILITIES
+   ============================================================ */
+.mb-4 { margin-bottom: 4px; }  .mb-8 { margin-bottom: 8px; }
+.mb-12{ margin-bottom:12px; } .mb-16{ margin-bottom:16px; }
+.mb-24{ margin-bottom:24px; } .mt-16{ margin-top:16px;   }
+.mt-24{ margin-top:24px;   } .text-muted { color: var(--gray5); font-size:.88rem; }
+.font-mono { font-family: 'IBM Plex Mono', monospace; font-size: .82rem; }
+.tag { display:inline-block; padding:3px 9px; background:var(--gray2); border-radius:4px; font-size:.78rem; color:var(--gray6); font-weight:600; margin:2px; }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="brand-icon">🩺</div>
+    <div class="brand-text">Med<span>Assist</span> Pro</div>
+  </a>
+  <div class="nav-tabs">
+    <a href="/"        class="nav-tab {% if active=='home'     %}active{% endif %}"><span class="tab-icon">🏠</span> Home</a>
+    <a href="/predict" class="nav-tab {% if active=='predict'  %}active{% endif %}"><span class="tab-icon">🔬</span> Predictor</a>
+    <a href="/eda"     class="nav-tab {% if active=='eda'      %}active{% endif %}"><span class="tab-icon">📊</span> EDA Charts</a>
+    <a href="/model"   class="nav-tab {% if active=='model'    %}active{% endif %}"><span class="tab-icon">📈</span> Model Results</a>
+    <a href="/chat"    class="nav-tab {% if active=='chat'     %}active{% endif %}"><span class="tab-icon">💬</span> Health Chat</a>
+  </div>
+  <div class="navbar-right">
+    <span class="badge-model">RF · 59.4% Acc</span>
+  </div>
+</nav>
+
+<!-- ============================================================
+     PAGE CONTENT
+     ============================================================ -->
+{% block content %}{% endblock %}
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="footer">
+  MedAssist Pro &nbsp;·&nbsp; Capstone Project 2 &nbsp;·&nbsp; By Krunal Jadhav &nbsp;·&nbsp;
+  <span style="color:#dc2626">⚕️ For educational purposes only — not a medical diagnostic tool</span>
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

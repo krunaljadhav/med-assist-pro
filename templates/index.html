@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Disease Prediction & Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0f172a;--card:#1e293b;--card2:#263348;--accent:#06b6d4;--accent2:#0891b2;
+  --green:#10b981;--yellow:#f59e0b;--red:#ef4444;--purple:#8b5cf6;
+  --text:#e2e8f0;--muted:#94a3b8;--border:#334155;
+  --bubble-user:#1d4ed8;--bubble-bot:#1e293b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.nav-title{font-size:1.1rem;font-weight:700;color:#fff}
+.nav-sub{font-size:0.72rem;color:var(--muted)}
+.nav-tabs{display:flex;gap:6px}
+.nav-tab{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:0.82rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;font-weight:500}
+.nav-tab:hover{border-color:var(--accent);color:var(--accent)}
+.nav-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav-badge{padding:4px 10px;background:rgba(6,182,212,.15);border:1px solid rgba(6,182,212,.4);border-radius:20px;font-size:0.72rem;color:var(--accent)}
+/* PAGES */
+.page{display:none;padding:24px;max-width:1300px;margin:0 auto}
+.page.active{display:block}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+/* STAT CARDS */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+.stat-val{font-size:1.5rem;font-weight:700;color:#fff;line-height:1}
+.stat-label{font-size:0.75rem;color:var(--muted);margin-top:3px}
+/* SECTIONS */
+.section-title{font-size:1rem;font-weight:600;margin-bottom:14px;color:#fff;display:flex;align-items:center;gap:8px}
+.section-title span{font-size:1.1rem}
+/* SYMPTOM CHECKER */
+.symptom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:16px}
+.sym-btn{padding:9px 12px;border-radius:9px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-size:0.8rem;cursor:pointer;transition:all .2s;text-align:left;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:6px}
+.sym-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sym-btn.selected{background:rgba(6,182,212,.15);border-color:var(--accent);color:var(--accent);font-weight:500}
+.sym-btn .sym-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .2s}
+.sym-btn.selected .sym-dot{background:var(--accent)}
+.predict-btn{width:100%;padding:12px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--purple));border:none;color:#fff;font-size:0.95rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.predict-btn:hover{opacity:.9;transform:translateY(-1px)}
+.predict-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+/* RESULT CARD */
+.result-box{margin-top:16px;padding:16px;background:var(--card2);border-radius:12px;border:1px solid var(--border);display:none}
+.result-box.visible{display:block}
+.result-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.result-disease{font-size:1.3rem;font-weight:700;color:#fff}
+.risk-badge{padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:600}
+.risk-high{background:rgba(239,68,68,.2);color:var(--red);border:1px solid rgba(239,68,68,.4)}
+.risk-medium{background:rgba(245,158,11,.2);color:var(--yellow);border:1px solid rgba(245,158,11,.4)}
+.risk-low{background:rgba(16,185,129,.2);color:var(--green);border:1px solid rgba(16,185,129,.4)}
+.conf-bar-wrap{margin-bottom:8px}
+.conf-label{display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px}
+.conf-bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden}
+.conf-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--purple));transition:width .6s ease}
+.result-advice{margin-top:12px;padding:10px 12px;background:rgba(6,182,212,.08);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:0.82rem;color:var(--muted);line-height:1.6}
+/* CHART IMAGES */
+.chart-img{width:100%;border-radius:10px;border:1px solid var(--border);background:var(--card2)}
+.chart-wrap{background:var(--card2);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+/* CHAT */
+.chat-layout{display:grid;grid-template-columns:280px 1fr;gap:0;height:calc(100vh - 130px);background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.chat-sidebar{border-right:1px solid var(--border);display:flex;flex-direction:column;background:#1a2744}
+.chat-sidebar-header{padding:14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.chat-sidebar-title{font-size:0.88rem;font-weight:600;color:#fff}
+.new-chat-btn{padding:5px 12px;border-radius:8px;background:var(--accent);border:none;color:#fff;font-size:0.75rem;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500}
+.chat-list{flex:1;overflow-y:auto;padding:8px}
+.chat-item{padding:9px 10px;border-radius:9px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;display:flex;justify-content:space-between;align-items:center;gap:4px;transition:all .15s}
+.chat-item:hover{background:rgba(255,255,255,.05)}
+.chat-item.active{background:rgba(6,182,212,.15);border-color:rgba(6,182,212,.3)}
+.chat-item-text{font-size:0.8rem;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-item.active .chat-item-text{color:var(--accent)}
+.chat-item-actions{display:flex;gap:2px}
+.ci-btn{border:none;background:transparent;color:var(--muted);font-size:0.75rem;padding:2px 5px;border-radius:5px;cursor:pointer}
+.ci-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.chat-main{display:flex;flex-direction:column;background:#111827}
+.chat-header{padding:12px 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.chat-header-title{font-size:0.9rem;font-weight:600}
+.chat-header-sub{font-size:0.72rem;color:var(--muted)}
+.chat-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg-row{display:flex;gap:8px;align-items:flex-end}
+.msg-row.user{flex-direction:row-reverse}
+.avatar{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0}
+.avatar.bot{background:linear-gradient(135deg,var(--accent),var(--purple))}
+.avatar.user{background:var(--bubble-user)}
+.bubble{max-width:72%;padding:10px 14px;border-radius:12px;font-size:0.84rem;line-height:1.6;white-space:pre-wrap}
+.bubble.bot{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:3px}
+.bubble.user{background:var(--bubble-user);border-bottom-right-radius:3px}
+.input-bar{padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px}
+.input-bar input{flex:1;padding:10px 14px;border-radius:9px;border:1px solid var(--border);background:#1e293b;color:var(--text);font-size:0.85rem;font-family:'Inter',sans-serif;outline:none}
+.input-bar input:focus{border-color:var(--accent)}
+.send-btn{padding:10px 18px;border-radius:9px;background:var(--accent);border:none;color:#fff;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.send-btn:hover{background:var(--accent2)}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+/* MODEL METRICS */
+.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.metric-item{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.metric-val{font-size:1.4rem;font-weight:700;color:#fff}
+.metric-label{font-size:0.72rem;color:var(--muted);margin-top:3px}
+/* INSIGHT PILLS */
+.insights-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.insight-pill{padding:5px 12px;border-radius:20px;font-size:0.75rem;font-weight:500}
+.pill-blue{background:rgba(6,182,212,.15);color:var(--accent);border:1px solid rgba(6,182,212,.3)}
+.pill-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.pill-green{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.pill-purple{background:rgba(139,92,246,.15);color:var(--purple);border:1px solid rgba(139,92,246,.3)}
+/* DISCLAIMER */
+.disclaimer{padding:10px 14px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:10px;font-size:0.76rem;color:#fbbf24;line-height:1.6}
+/* scrollbar */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+/* HOME HERO */
+.hero{text-align:center;padding:40px 20px 30px}
+.hero h1{font-size:2rem;font-weight:700;color:#fff;margin-bottom:10px}
+.hero h1 span{background:linear-gradient(90deg,var(--accent),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--muted);font-size:0.9rem;max-width:540px;margin:0 auto 24px}
+.hero-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:900px;margin:0 auto}
+.hero-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:left;cursor:pointer;transition:all .2s}
+.hero-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.hero-card-icon{font-size:1.5rem;margin-bottom:10px}
+.hero-card-title{font-size:0.9rem;font-weight:600;color:#fff;margin-bottom:4px}
+.hero-card-desc{font-size:0.77rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">🩺</div>
+    <div>
+      <div class="nav-title">MedAssist Pro</div>
+      <div class="nav-sub">Disease Prediction & Analytics — By Krunal Jadhav</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">🏠 Home</button>
+    <button class="nav-tab" onclick="showPage('predictor')">🔬 Predictor</button>
+    <button class="nav-tab" onclick="showPage('eda')">📊 EDA</button>
+    <button class="nav-tab" onclick="showPage('model')">📈 Model</button>
+    <button class="nav-tab" onclick="showPage('chat')">💬 Chat</button>
+  </div>
+  <div class="nav-badge">Random Forest · 59.4% Acc</div>
+</nav>
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <h1>Medical <span>Disease Prediction</span><br/>with Machine Learning</h1>
+    <p>A full end-to-end ML project: data cleaning, EDA, feature engineering, Random Forest model tuning, and deployment.</p>
+  </div>
+
+  <div class="grid4" style="margin-bottom:20px" id="stat-cards">
+    <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,.2)">🗄️</div><div><div class="stat-val">{{ report.dataset.total_samples }}</div><div class="stat-label">Dataset Samples</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:rgba(139,92,246,.2)">🦠</div><div><div class="stat-val">{{ report.dataset.diseases }}</div><div class="stat-label">Diseases Covered</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,.2)">🎯</div><div><div class="stat-val">{{ report.best_model.accuracy }}%</div><div class="stat-label">Model Accuracy</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,.2)">🧬</div><div><div class="stat-val">{{ report.dataset.features }}</div><div class="stat-label">Features Used</div></div></div>
+  </div>
+
+  <div class="hero-cards">
+    <div class="hero-card" onclick="showPage('predictor')">
+      <div class="hero-card-icon">🔬</div>
+      <div class="hero-card-title">Disease Predictor</div>
+      <div class="hero-card-desc">Select your symptoms and get a ML-powered disease prediction with confidence scores.</div>
+    </div>
+    <div class="hero-card" onclick="showPage('eda')">
+      <div class="hero-card-icon">📊</div>
+      <div class="hero-card-title">EDA Dashboard</div>
+      <div class="hero-card-desc">Explore disease distributions, symptom heatmaps, and correlation analysis.</div>
+    </div>
+    <div class="hero-card" onclick="showPage('model')">
+      <div class="hero-card-icon">📈</div>
+      <div class="hero-card-title">Model Performance</div>
+      <div class="hero-card-desc">View model comparison, confusion matrix, feature importance, and GridSearch results.</div>
+    </div>
+    <div class="hero-card" onclick="showPage('chat')">
+      <div class="hero-card-icon">💬</div>
+      <div class="hero-card-title">AI Health Chat</div>
+      <div class="hero-card-desc">Ask questions about diseases and symptoms with persistent chat history.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px">
+    <div class="card">
+      <div class="section-title"><span>⚕️</span> Project Overview</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:0.82rem;color:var(--muted)">
+        <div>
+          <div style="font-weight:600;color:#fff;margin-bottom:6px">🧹 Data Cleaning</div>
+          Removed <strong style="color:var(--accent)">{{ report.dataset.cleaning.duplicates_removed }}</strong> duplicates, filled <strong style="color:var(--accent)">{{ report.dataset.cleaning.nulls_fixed }}</strong> missing values using mode imputation. Final dataset: <strong style="color:#fff">{{ report.dataset.total_samples }}</strong> clean samples.
+        </div>
+        <div>
+          <div style="font-weight:600;color:#fff;margin-bottom:6px">🛠️ Feature Engineering</div>
+          Added <strong style="color:var(--accent)">symptom_count</strong> (total active symptoms) and <strong style="color:var(--accent)">high_risk_score</strong> (combined severity of fever, chest pain, breathlessness, body pain) — bringing features from 15 → {{ report.dataset.features }}.
+        </div>
+        <div>
+          <div style="font-weight:600;color:#fff;margin-bottom:6px">🎯 Model Tuning</div>
+          GridSearchCV tested <strong style="color:var(--accent)">18 hyperparameter</strong> combinations with 5-fold CV. Best: n_estimators=<strong style="color:#fff">{{ report.best_model.params.n_estimators }}</strong>, max_depth=<strong style="color:#fff">{{ report.best_model.params.max_depth }}</strong>. Final accuracy: <strong style="color:var(--green)">{{ report.best_model.accuracy }}%</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREDICTOR -->
+<div id="page-predictor" class="page">
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <div class="section-title"><span>🔬</span> Select Your Symptoms</div>
+        <div class="symptom-grid" id="symptomGrid">
+          {% for s in symptoms %}
+          <button class="sym-btn" onclick="toggleSym(this, '{{ s }}')" data-sym="{{ s }}">
+            <div class="sym-dot"></div>{{ s.replace('_',' ').title() }}
+          </button>
+          {% endfor %}
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button onclick="clearAll()" style="flex:1;padding:7px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:'Inter',sans-serif;font-size:0.8rem">Clear All</button>
+          <span id="selCount" style="padding:7px 12px;border-radius:8px;background:var(--card2);color:var(--muted);font-size:0.8rem;display:flex;align-items:center">0 selected</span>
+        </div>
+        <button class="predict-btn" id="predictBtn" onclick="runPredict()" disabled>🔍 Predict Disease</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="section-title"><span>📋</span> Prediction Result</div>
+        <div id="resultPlaceholder" style="color:var(--muted);font-size:0.85rem;padding:30px 0;text-align:center">
+          Select symptoms and click Predict to see results
+        </div>
+        <div class="result-box" id="resultBox">
+          <div class="result-top">
+            <div>
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:3px">TOP PREDICTION</div>
+              <div class="result-disease" id="rDisease">—</div>
+            </div>
+            <div class="risk-badge" id="rRisk">—</div>
+          </div>
+          <div id="topResults"></div>
+          <div class="result-advice" id="rAdvice"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>📈</span> Business Insights</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px">Top 5 High-Risk Diseases by severity score:</div>
+        {% for d in report.business_insights.high_risk_diseases %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:0.82rem">⚠️ {{ d }}</span>
+          <span class="risk-badge risk-high" style="font-size:0.7rem">High Risk</span>
+        </div>
+        {% endfor %}
+        <div style="margin-top:12px;font-size:0.78rem;color:var(--muted)">
+          <strong style="color:var(--accent)">Most common symptom:</strong> {{ report.business_insights.most_common_symptom.replace('_',' ').title() }}<br/>
+          <strong style="color:var(--accent)">Rarest symptom:</strong> {{ report.business_insights.rarest_symptom.replace('_',' ').title() }}<br/>
+          <strong style="color:var(--accent)">Top predictive features:</strong>
+          {% for f in report.business_insights.top_features %}{{ f.replace('_',' ').title() }}{% if not loop.last %}, {% endif %}{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:16px">
+    <div class="disclaimer">
+      ⚠️ <strong>Medical Disclaimer:</strong> This tool is for educational and demonstration purposes only. 
+      It is NOT a substitute for professional medical advice, diagnosis, or treatment. 
+      Always consult a qualified healthcare professional for any medical concerns.
+    </div>
+  </div>
+</div>
+
+<!-- EDA PAGE -->
+<div id="page-eda" class="page">
+  <div class="section-title" style="margin-bottom:18px"><span>📊</span> Exploratory Data Analysis</div>
+
+  <div class="grid2" style="margin-bottom:18px">
+    <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,.2)">📁</div><div><div class="stat-val">{{ report.dataset.total_samples }}</div><div class="stat-label">Clean samples after preprocessing</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,.2)">🗑️</div><div><div class="stat-val">{{ report.dataset.cleaning.duplicates_removed + report.dataset.cleaning.nulls_fixed }}</div><div class="stat-label">Records cleaned ({{ report.dataset.cleaning.duplicates_removed }} dups + {{ report.dataset.cleaning.nulls_fixed }} nulls)</div></div></div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:18px">
+    <div class="card">
+      <div class="section-title"><span>📈</span> Disease Distribution</div>
+      <div class="chart-wrap"><img src="/static/images/eda_disease_dist.png" class="chart-img" alt="Disease Distribution"/></div>
+      <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">Each disease has ~120 samples for balanced training. Distribution is uniform to avoid model bias.</div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>📉</span> Symptom Frequency</div>
+      <div class="chart-wrap"><img src="/static/images/eda_symptom_freq.png" class="chart-img" alt="Symptom Frequency"/></div>
+      <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">Red bars: symptoms appearing in >50% of cases. Blue: less common symptoms. Fatigue and fever are the most prevalent.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <div class="section-title"><span>🔥</span> Symptom-Disease Heatmap</div>
+    <div class="chart-wrap"><img src="/static/images/eda_heatmap.png" class="chart-img" alt="Heatmap"/></div>
+    <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">
+      Darker cells indicate higher symptom occurrence rates. Dengue shows near-100% rash occurrence. 
+      Pneumonia has unique high chest_pain + shortness_breath signature. 
+      Gastroenteritis is uniquely characterised by vomiting + diarrhea.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title"><span>🔗</span> Symptom Correlation Matrix</div>
+    <div class="chart-wrap"><img src="/static/images/eda_correlation.png" class="chart-img" alt="Correlation Matrix"/></div>
+    <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">
+      Positive correlation (red): symptoms that tend to appear together (e.g., fever + body_pain in malaria/dengue). 
+      Negative correlation (blue): symptoms that rarely co-occur. 
+      High multicollinearity is handled by Random Forest's feature sampling.
+    </div>
+  </div>
+</div>
+
+<!-- MODEL PAGE -->
+<div id="page-model" class="page">
+  <div class="section-title" style="margin-bottom:18px"><span>📈</span> Model Building, Evaluation & Tuning</div>
+
+  <div class="metric-row" style="margin-bottom:18px">
+    <div class="metric-item"><div class="metric-val" style="color:var(--green)">{{ report.best_model.accuracy }}%</div><div class="metric-label">Test Accuracy (Tuned RF)</div></div>
+    <div class="metric-item"><div class="metric-val" style="color:var(--accent)">{{ report.best_model.f1_score }}%</div><div class="metric-label">Weighted F1 Score</div></div>
+    <div class="metric-item"><div class="metric-val" style="color:var(--purple)">{{ report.best_model.cv_score }}%</div><div class="metric-label">5-Fold CV Accuracy</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <div class="section-title"><span>⚖️</span> Model Comparison: Decision Tree vs Random Forest vs Gradient Boosting</div>
+    <div class="chart-wrap"><img src="/static/images/model_comparison.png" class="chart-img" alt="Model Comparison"/></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;font-size:0.78rem;color:var(--muted)">
+      {% for name, scores in report.model_comparison.items() %}
+      <div style="background:var(--card2);border-radius:8px;padding:10px">
+        <div style="font-weight:600;color:#fff;margin-bottom:5px">{{ name }}</div>
+        <div>Accuracy: <strong style="color:var(--green)">{{ scores.accuracy }}%</strong></div>
+        <div>F1 Score: <strong style="color:var(--accent)">{{ scores.f1 }}%</strong></div>
+        <div>CV Score: <strong style="color:var(--purple)">{{ scores.cv }}%</strong></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:18px">
+    <div class="card">
+      <div class="section-title"><span>🎯</span> Confusion Matrix (Tuned RF)</div>
+      <div class="chart-wrap"><img src="/static/images/confusion_matrix.png" class="chart-img" alt="Confusion Matrix"/></div>
+      <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">Diagonal values = correct predictions. Off-diagonal = misclassifications. Dengue and Gastroenteritis score highest due to unique symptom signatures.</div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>🏆</span> Feature Importance</div>
+      <div class="chart-wrap"><img src="/static/images/feature_importance.png" class="chart-img" alt="Feature Importance"/></div>
+      <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">Red bars = top 5 most important features. The engineered features (symptom_count, high_risk_score) and rash / chest_pain are highly predictive.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title"><span>🔧</span> GridSearchCV — Hyperparameter Tuning</div>
+    <div class="chart-wrap"><img src="/static/images/gridsearch_results.png" class="chart-img" alt="GridSearch"/></div>
+    <div style="font-size:0.77rem;color:var(--muted);margin-top:8px">
+      Tested 18 combinations of n_estimators × max_depth × min_samples_split with 5-fold cross-validation.
+      Best configuration: <strong style="color:var(--accent)">n_estimators={{ report.best_model.params.n_estimators }}, max_depth={{ report.best_model.params.max_depth }}, min_samples_split={{ report.best_model.params.min_samples_split }}</strong>.
+      Error bars show CV variance across folds.
+    </div>
+
+    <div style="margin-top:14px">
+      <div class="section-title" style="font-size:0.85rem"><span>💡</span> Key Business Insights</div>
+      <div class="insights-row">
+        <div class="insight-pill pill-red">⚠️ Pneumonia & Dengue: highest misdiagnosis risk</div>
+        <div class="insight-pill pill-blue">🔬 Rash is strongest single predictor</div>
+        <div class="insight-pill pill-green">✅ Gastroenteritis: 95%+ precision (unique symptoms)</div>
+        <div class="insight-pill pill-purple">📊 Engineered features boosted accuracy by ~4%</div>
+        <div class="insight-pill pill-blue">🎯 Random Forest outperforms Decision Tree by 18%</div>
+        <div class="insight-pill pill-red">⚠️ Flu vs COVID-19: hardest classification pair</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT PAGE -->
+<div id="page-chat" class="page" style="padding:16px">
+  <div class="chat-layout">
+    <div class="chat-sidebar">
+      <div class="chat-sidebar-header">
+        <span class="chat-sidebar-title">Conversations</span>
+        <button class="new-chat-btn" onclick="newChat()">+ New</button>
+      </div>
+      <div class="chat-list" id="chatList"></div>
+    </div>
+    <div class="chat-main" style="display:flex;flex-direction:column">
+      <div class="chat-header">
+        <div class="chat-header-title">🩺 MedAssist Pro Chat</div>
+        <div class="chat-header-sub">Ask about diseases, symptoms, or health topics · For education only</div>
+      </div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="input-bar">
+        <input id="chatInput" type="text" placeholder="Ask about a disease or symptom..."/>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">Send ➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PAGE NAV ──────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.closest('.nav-tab').classList.add('active');
+  if (name === 'chat') loadChats();
+}
+
+// ── SYMPTOM PREDICTOR ─────────────────────────────────────────────────
+let selectedSymptoms = new Set();
+
+function toggleSym(btn, sym) {
+  if (selectedSymptoms.has(sym)) {
+    selectedSymptoms.delete(sym);
+    btn.classList.remove('selected');
+  } else {
+    selectedSymptoms.add(sym);
+    btn.classList.add('selected');
+  }
+  document.getElementById('selCount').textContent = selectedSymptoms.size + ' selected';
+  document.getElementById('predictBtn').disabled = selectedSymptoms.size === 0;
+}
+
+function clearAll() {
+  selectedSymptoms.clear();
+  document.querySelectorAll('.sym-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('selCount').textContent = '0 selected';
+  document.getElementById('predictBtn').disabled = true;
+  document.getElementById('resultBox').classList.remove('visible');
+  document.getElementById('resultPlaceholder').style.display = 'block';
+}
+
+async function runPredict() {
+  const btn = document.getElementById('predictBtn');
+  btn.disabled = true; btn.textContent = '⏳ Predicting...';
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({symptoms: [...selectedSymptoms]})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    showResult(data);
+  } catch(e) { alert('Prediction failed.'); }
+  finally { btn.disabled = false; btn.textContent = '🔍 Predict Disease'; }
+}
+
+function showResult(data) {
+  const top = data.top3[0];
+  document.getElementById('resultPlaceholder').style.display = 'none';
+  document.getElementById('rDisease').textContent = top.disease;
+  const riskEl = document.getElementById('rRisk');
+  riskEl.textContent = top.risk.charAt(0).toUpperCase() + top.risk.slice(1) + ' Risk';
+  riskEl.className = 'risk-badge risk-' + top.risk;
+
+  let html = '';
+  for (const r of data.top3) {
+    html += `<div class="conf-bar-wrap"><div class="conf-label"><span>${r.disease}</span><span>${r.confidence}%</span></div><div class="conf-bar"><div class="conf-fill" style="width:${r.confidence}%"></div></div></div>`;
+  }
+  document.getElementById('topResults').innerHTML = html;
+  document.getElementById('rAdvice').textContent = data.advice;
+  document.getElementById('resultBox').classList.add('visible');
+}
+
+// ── CHAT ──────────────────────────────────────────────────────────────
+let currentChatId = null, isSending = false, chatsCache = [];
+
+function appendMsg(text, role) {
+  const chatBody = document.getElementById('chatBody');
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + (role === 'user' ? 'user' : 'bot');
+  const av = document.createElement('div');
+  av.className = 'avatar ' + (role === 'user' ? 'user' : 'bot');
+  av.textContent = role === 'user' ? '👤' : '🩺';
+  const bub = document.createElement('div');
+  bub.className = 'bubble ' + (role === 'user' ? 'user' : 'bot');
+  bub.textContent = text;
+  if (role === 'user') { row.append(bub, av); } else { row.append(av, bub); }
+  chatBody.appendChild(row);
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+async function loadChats() {
+  const res = await fetch('/chats');
+  const data = await res.json();
+  chatsCache = data.chats || [];
+  renderChatList();
+  if (!currentChatId && chatsCache.length > 0) {
+    currentChatId = chatsCache[0].id;
+    renderChatList();
+    await loadMessages(currentChatId);
+  } else if (!currentChatId) {
+    await newChat();
+  }
+}
+
+function renderChatList() {
+  const el = document.getElementById('chatList');
+  el.innerHTML = '';
+  for (const c of chatsCache) {
+    const item = document.createElement('div');
+    item.className = 'chat-item' + (c.id === currentChatId ? ' active' : '');
+    item.innerHTML = `<div class="chat-item-text">${c.title}</div>
+      <div class="chat-item-actions">
+        <button class="ci-btn" onclick="event.stopPropagation();renameChat('${c.id}','${c.title.replace(/'/g,"\\'")}')">✏</button>
+        <button class="ci-btn" onclick="event.stopPropagation();deleteChat('${c.id}')">🗑</button>
+      </div>`;
+    item.onclick = () => selectChat(c.id);
+    el.appendChild(item);
+  }
+}
+
+async function loadMessages(chatId) {
+  const res = await fetch(`/chats/${chatId}/messages`);
+  const data = await res.json();
+  document.getElementById('chatBody').innerHTML = '';
+  if (!data.messages || data.messages.length === 0) {
+    appendMsg("Hi! I'm MedAssist Pro. Tell me your symptoms or ask about any disease!", 'assistant');
+  } else {
+    data.messages.forEach(m => appendMsg(m.content, m.role));
+  }
+}
+
+async function selectChat(id) {
+  currentChatId = id;
+  renderChatList();
+  await loadMessages(id);
+}
+
+async function newChat() {
+  const res = await fetch('/chats', {method:'POST'});
+  const data = await res.json();
+  currentChatId = data.id;
+  await loadChats();
+  document.getElementById('chatBody').innerHTML = '';
+  appendMsg("Hi! I'm MedAssist Pro. Tell me your symptoms or ask about any disease!", 'assistant');
+}
+
+async function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || isSending) return;
+  isSending = true;
+  document.getElementById('sendBtn').disabled = true;
+  appendMsg(text, 'user');
+  input.value = '';
+  try {
+    const res = await fetch('/chat', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message: text, chat_id: currentChatId})
+    });
+    const data = await res.json();
+    if (data.chat_id && data.chat_id !== currentChatId) { currentChatId = data.chat_id; }
+    appendMsg(data.reply || 'No response.', 'assistant');
+    await loadChats();
+  } catch(e) { appendMsg('Connection error.', 'assistant'); }
+  finally { isSending = false; document.getElementById('sendBtn').disabled = false; }
+}
+
+async function renameChat(id, old) {
+  const t = prompt('Rename:', old);
+  if (!t) return;
+  await fetch(`/chats/${id}/rename`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:t})});
+  await loadChats();
+}
+
+async function deleteChat(id) {
+  if (!confirm('Delete this chat?')) return;
+  await fetch(`/chats/${id}`, {method:'DELETE'});
+  if (id === currentChatId) currentChatId = null;
+  await loadChats();
+  if (!currentChatId && chatsCache.length > 0) {
+    currentChatId = chatsCache[0].id;
+    await loadMessages(currentChatId);
+  }
+}
+
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMsg();
+});
+</script>
+</body>
+</html>

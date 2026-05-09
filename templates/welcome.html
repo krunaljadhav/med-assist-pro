@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MedAssist Pro — AI Disease Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --ink: #03050a;
+  --paper: #f0f4f0;
+  --neon: #00ff88;
+  --neon2: #00e0ff;
+  --neon3: #ff3cac;
+  --dim: #1a1f1a;
+  --mid: #2a3a2a;
+  --muted: #6b8c6b;
+  --border: rgba(0,255,136,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--ink);
+  color:var(--paper);
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* CURSOR */
+#cursor{position:fixed;width:12px;height:12px;background:var(--neon);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,background .2s;mix-blend-mode:screen}
+#cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(0,255,136,.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .15s ease;mix-blend-mode:screen}
+
+/* CANVAS */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.5}
+
+/* NAV */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 48px;
+  border-bottom:1px solid var(--border);
+  background:rgba(3,5,10,.7);
+  backdrop-filter:blur(16px);
+}
+.nav-logo{display:flex;align-items:center;gap:12px}
+.nav-logo-mark{
+  width:36px;height:36px;
+  background:var(--neon);
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;font-weight:700;color:var(--ink);
+  animation:spin-hex 8s linear infinite;
+}
+@keyframes spin-hex{0%{clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%)} 50%{clip-path:polygon(50% 5%,95% 27%,95% 73%,50% 95%,5% 73%,5% 27%)} 100%{clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%)}}
+.nav-name{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:.02em}
+.nav-name span{color:var(--neon)}
+.nav-links{display:flex;align-items:center;gap:6px}
+.nav-link{
+  padding:8px 18px;border-radius:4px;
+  font-family:'DM Mono',monospace;font-size:.75rem;letter-spacing:.08em;
+  text-decoration:none;color:var(--muted);
+  border:1px solid transparent;
+  transition:all .2s;text-transform:uppercase;
+}
+.nav-link:hover{color:var(--neon);border-color:var(--border)}
+.nav-cta{
+  padding:9px 22px;border-radius:4px;
+  background:var(--neon);color:var(--ink);
+  font-family:'DM Mono',monospace;font-size:.75rem;letter-spacing:.08em;
+  text-decoration:none;font-weight:500;text-transform:uppercase;
+  transition:all .2s;border:none;cursor:pointer;
+}
+.nav-cta:hover{background:#00e07a;transform:translateY(-1px);box-shadow:0 0 24px rgba(0,255,136,.4)}
+
+/* HERO */
+.hero{
+  position:relative;z-index:10;
+  min-height:100vh;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:120px 48px 80px;
+  overflow:hidden;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.15em;
+  color:var(--neon);text-transform:uppercase;
+  margin-bottom:28px;
+  animation:fade-in .8s ease both;
+}
+.eyebrow-dot{width:6px;height:6px;background:var(--neon);border-radius:50%;animation:pulse-dot 2s ease infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)}}
+.hero-headline{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(3.5rem,8vw,7.5rem);
+  font-weight:800;
+  line-height:.95;
+  letter-spacing:-.02em;
+  margin-bottom:16px;
+  animation:fade-up .9s ease both .1s;
+}
+.hero-headline .accent{
+  -webkit-text-stroke:2px var(--neon);
+  color:transparent;
+  display:block;
+}
+.hero-headline .solid{color:#fff;display:block}
+.hero-sub{
+  font-size:1.15rem;color:var(--muted);
+  max-width:540px;line-height:1.7;
+  margin-bottom:48px;font-weight:300;
+  animation:fade-up .9s ease both .2s;
+}
+.hero-sub strong{color:var(--paper);font-weight:500}
+.hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;animation:fade-up .9s ease both .3s}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:16px 36px;border-radius:4px;
+  background:var(--neon);color:var(--ink);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.02em;
+  text-decoration:none;transition:all .25s;border:none;cursor:pointer;
+}
+.btn-primary:hover{background:#00e07a;transform:translateY(-2px);box-shadow:0 0 40px rgba(0,255,136,.45)}
+.btn-primary svg{transition:transform .2s}
+.btn-primary:hover svg{transform:translateX(4px)}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:15px 32px;border-radius:4px;
+  border:1px solid rgba(0,255,136,.35);color:var(--neon);
+  font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;
+  text-decoration:none;transition:all .25s;background:transparent;cursor:pointer;
+}
+.btn-ghost:hover{background:rgba(0,255,136,.08);transform:translateY(-2px)}
+
+/* STATS ROW */
+.hero-stats{
+  display:flex;gap:48px;flex-wrap:wrap;
+  margin-top:72px;padding-top:48px;
+  border-top:1px solid var(--border);
+  animation:fade-up .9s ease both .4s;
+}
+.stat-item{}
+.stat-num{
+  font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;
+  color:#fff;line-height:1;
+  background:linear-gradient(135deg,#fff,var(--neon));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-label{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-top:4px}
+
+/* FLOATING TAGS */
+.tag-cloud{
+  position:absolute;right:5%;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:12px;
+  animation:fade-in 1.2s ease both .5s;
+}
+.tag{
+  padding:10px 18px;border:1px solid var(--border);
+  border-radius:3px;background:rgba(0,255,136,.04);
+  font-family:'DM Mono',monospace;font-size:.72rem;
+  color:var(--muted);letter-spacing:.06em;
+  display:flex;align-items:center;gap:8px;
+  transform:translateX(0);
+  transition:all .3s;
+}
+.tag:hover{border-color:var(--neon);color:var(--neon);transform:translateX(-6px);background:rgba(0,255,136,.08)}
+.tag-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+
+/* FEATURES SECTION */
+.features{position:relative;z-index:10;padding:100px 48px}
+.section-label{
+  font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.15em;
+  color:var(--neon);text-transform:uppercase;margin-bottom:20px;
+  display:flex;align-items:center;gap:10px;
+}
+.section-label::before{content:'';display:block;width:30px;height:1px;background:var(--neon)}
+.features-headline{
+  font-family:'Syne',sans-serif;font-size:clamp(2.2rem,4vw,3.8rem);
+  font-weight:800;line-height:1.05;margin-bottom:64px;
+}
+.features-headline span{color:var(--neon)}
+.features-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:2px;
+  border:1px solid var(--border);
+}
+.feat-card{
+  padding:36px 32px;background:var(--dim);
+  border-right:1px solid var(--border);border-bottom:1px solid var(--border);
+  position:relative;overflow:hidden;
+  transition:background .3s;
+}
+.feat-card:hover{background:var(--mid)}
+.feat-card::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 0 0,rgba(0,255,136,.08),transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.feat-card:hover::after{opacity:1}
+.feat-num{
+  font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.12em;
+  color:var(--neon);margin-bottom:20px;text-transform:uppercase;opacity:.7;
+}
+.feat-icon{font-size:2rem;margin-bottom:16px;display:block}
+.feat-title{
+  font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;
+  color:#fff;margin-bottom:10px;
+}
+.feat-desc{font-size:.85rem;color:var(--muted);line-height:1.7}
+.feat-link{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:20px;font-family:'DM Mono',monospace;font-size:.72rem;
+  color:var(--neon);letter-spacing:.06em;text-decoration:none;text-transform:uppercase;
+  transition:gap .2s;
+}
+.feat-link:hover{gap:10px}
+
+/* PIPELINE SECTION */
+.pipeline{position:relative;z-index:10;padding:100px 48px;background:var(--dim)}
+.pipeline-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:64px;position:relative}
+.pipeline-grid::before{
+  content:'';position:absolute;top:32px;left:10%;right:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--neon),transparent);
+  z-index:0;
+}
+.pipe-step{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 16px;text-align:center;
+}
+.pipe-bubble{
+  width:64px;height:64px;border-radius:50%;
+  border:2px solid var(--neon);background:var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;margin-bottom:16px;
+  position:relative;transition:all .3s;
+  box-shadow:0 0 0 0 rgba(0,255,136,0);
+}
+.pipe-bubble:hover{box-shadow:0 0 0 8px rgba(0,255,136,.1),0 0 40px rgba(0,255,136,.3);transform:scale(1.1)}
+.pipe-bubble::after{
+  content:attr(data-num);
+  position:absolute;top:-4px;right:-4px;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--neon);color:var(--ink);
+  font-family:'DM Mono',monospace;font-size:.6rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.pipe-title{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:#fff;margin-bottom:6px}
+.pipe-desc{font-size:.75rem;color:var(--muted);line-height:1.6}
+
+/* DISEASES SECTION */
+.diseases{position:relative;z-index:10;padding:100px 48px}
+.disease-strip{
+  display:flex;gap:0;overflow:hidden;margin-top:48px;
+  border:1px solid var(--border);
+}
+.disease-card{
+  flex:1;min-width:0;padding:28px 20px;
+  border-right:1px solid var(--border);
+  background:var(--dim);
+  transition:all .3s;cursor:default;position:relative;overflow:hidden;
+}
+.disease-card:last-child{border-right:none}
+.disease-card:hover{background:var(--mid);flex:2}
+.disease-card::before{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  transform:scaleX(0);transition:transform .3s;transform-origin:left;
+}
+.disease-card:hover::before{transform:scaleX(1)}
+.dc-1::before{background:var(--neon)}
+.dc-2::before{background:var(--neon2)}
+.dc-3::before{background:var(--neon3)}
+.dc-4::before{background:#ffd700}
+.dc-5::before{background:#ff7043}
+.disease-emoji{font-size:1.8rem;margin-bottom:12px;display:block}
+.disease-name{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:#fff;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disease-risk{
+  display:inline-block;padding:2px 8px;border-radius:2px;
+  font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;
+  margin-top:8px;
+}
+.risk-h{background:rgba(255,60,172,.15);color:#ff3cac;border:1px solid rgba(255,60,172,.3)}
+.risk-m{background:rgba(255,215,0,.1);color:#ffd700;border:1px solid rgba(255,215,0,.2)}
+.risk-l{background:rgba(0,255,136,.1);color:var(--neon);border:1px solid rgba(0,255,136,.2)}
+
+/* CTA SECTION */
+.cta-section{
+  position:relative;z-index:10;
+  padding:120px 48px;text-align:center;
+  overflow:hidden;
+}
+.cta-section::before{
+  content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,255,136,.1),transparent 70%);
+  pointer-events:none;
+}
+.cta-headline{
+  font-family:'Syne',sans-serif;font-size:clamp(2.5rem,5vw,4.5rem);
+  font-weight:800;margin-bottom:20px;
+}
+.cta-headline span{
+  background:linear-gradient(135deg,var(--neon),var(--neon2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.cta-sub{font-size:1rem;color:var(--muted);margin-bottom:48px;font-weight:300}
+
+/* FOOTER */
+.footer{
+  position:relative;z-index:10;
+  padding:32px 48px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);letter-spacing:.06em;
+}
+.footer-links{display:flex;gap:24px}
+.footer-links a{color:var(--muted);text-decoration:none;transition:color .2s}
+.footer-links a:hover{color:var(--neon)}
+
+/* ANIMATIONS */
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes fade-up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--ink)}
+::-webkit-scrollbar-thumb{background:var(--mid);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--neon)}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-mark">M+</div>
+    <div class="nav-name">Med<span>Assist</span> Pro</div>
+  </div>
+  <div class="nav-links">
+    <a href="/predict" class="nav-link">Predictor</a>
+    <a href="/eda" class="nav-link">EDA</a>
+    <a href="/model" class="nav-link">Model</a>
+    <a href="/chat" class="nav-link">Chat</a>
+    <a href="/predict" class="nav-cta">Launch App →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <div class="eyebrow-dot"></div>
+    AI-Powered · Random Forest · 12 Diseases · Capstone Project 2025
+  </div>
+  <h1 class="hero-headline">
+    <span class="accent">DIAGNOSE</span>
+    <span class="solid">SMARTER.</span>
+    <span class="accent">LIVE</span>
+    <span class="solid">BETTER.</span>
+  </h1>
+  <p class="hero-sub">
+    An end-to-end <strong>Machine Learning system</strong> that predicts diseases from symptoms with 
+    <strong>59.4% accuracy</strong>, complete with exploratory analysis, model tuning, 
+    and a real-time prediction interface.
+  </p>
+  <div class="hero-actions">
+    <a href="/predict" class="btn-primary">
+      Run Disease Prediction
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a href="/eda" class="btn-ghost">Explore Data →</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-num" data-target="1301">0</div>
+      <div class="stat-label">Training Samples</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="12">0</div>
+      <div class="stat-label">Diseases Covered</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="17">0</div>
+      <div class="stat-label">ML Features</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">59.4%</div>
+      <div class="stat-label">Model Accuracy</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="18">0</div>
+      <div class="stat-label">GridSearch Configs</div>
+    </div>
+  </div>
+
+  <div class="tag-cloud">
+    <div class="tag"><div class="tag-dot" style="background:var(--neon)"></div>Random Forest Classifier</div>
+    <div class="tag"><div class="tag-dot" style="background:var(--neon2)"></div>GridSearchCV Tuning</div>
+    <div class="tag"><div class="tag-dot" style="background:var(--neon3)"></div>EDA Visualisations</div>
+    <div class="tag"><div class="tag-dot" style="background:#ffd700"></div>Feature Engineering</div>
+    <div class="tag"><div class="tag-dot" style="background:#ff7043"></div>Flask Deployment</div>
+    <div class="tag"><div class="tag-dot" style="background:var(--neon)"></div>SQLite Chat History</div>
+    <div class="tag"><div class="tag-dot" style="background:var(--neon2)"></div>Confusion Matrix</div>
+  </div>
+</section>
+
+<!-- FEATURES SECTION -->
+<section class="features reveal">
+  <div class="section-label">Core Modules</div>
+  <h2 class="features-headline">Everything your trainer<br/><span>wants to see</span></h2>
+
+  <div class="features-grid">
+    <div class="feat-card">
+      <div class="feat-num">01 — Data</div>
+      <span class="feat-icon">🧹</span>
+      <div class="feat-title">Data Cleaning & EDA</div>
+      <div class="feat-desc">50 null values imputed using mode. 20 duplicate rows removed. 4 exploratory charts: disease distribution, symptom heatmap, frequency analysis, and correlation matrix.</div>
+      <a href="/eda" class="feat-link">View EDA Dashboard →</a>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">02 — Features</div>
+      <span class="feat-icon">⚗️</span>
+      <div class="feat-title">Feature Engineering</div>
+      <div class="feat-desc">15 binary symptoms transformed into 17 features. Two new features engineered: <code style="color:var(--neon);background:rgba(0,255,136,.1);padding:1px 5px;border-radius:2px">symptom_count</code> and <code style="color:var(--neon);background:rgba(0,255,136,.1);padding:1px 5px;border-radius:2px">high_risk_score</code> — boosting accuracy by 4%.</div>
+      <a href="/model" class="feat-link">View Model →</a>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">03 — Models</div>
+      <span class="feat-icon">🤖</span>
+      <div class="feat-title">Model Comparison</div>
+      <div class="feat-desc">Three classifiers benchmarked side-by-side: Decision Tree (41%), Random Forest (54%), Gradient Boosting (60%). Random Forest selected for tuning due to robustness.</div>
+      <a href="/model" class="feat-link">See Results →</a>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">04 — Tuning</div>
+      <span class="feat-icon">🎛️</span>
+      <div class="feat-title">GridSearchCV Tuning</div>
+      <div class="feat-desc">18 hyperparameter combinations tested with 5-fold cross-validation. Best config: n_estimators=300, max_depth=15, min_samples_split=5. Final accuracy: 59.4%.</div>
+      <a href="/model" class="feat-link">See GridSearch →</a>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">05 — Predict</div>
+      <span class="feat-icon">🔬</span>
+      <div class="feat-title">Live Disease Predictor</div>
+      <div class="feat-desc">Select your symptoms from 15 options. The trained ML model returns the top 3 predicted diseases with confidence percentages and personalised health guidance.</div>
+      <a href="/predict" class="feat-link">Try Predictor →</a>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">06 — Chat</div>
+      <span class="feat-icon">💬</span>
+      <div class="feat-title">AI Health Chat</div>
+      <div class="feat-desc">Multi-session intelligent chatbot with persistent SQLite history. Understands disease queries, symptom explanations, and emergency detection. Rename and delete sessions.</div>
+      <a href="/chat" class="feat-link">Open Chat →</a>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section class="pipeline reveal">
+  <div class="section-label">ML Pipeline</div>
+  <h2 class="features-headline" style="font-size:clamp(2rem,3.5vw,3rem)">From raw data to<br/><span>deployed model</span></h2>
+  <div class="pipeline-grid">
+    <div class="pipe-step">
+      <div class="pipe-bubble" data-num="1">📦</div>
+      <div class="pipe-title">Raw Data</div>
+      <div class="pipe-desc">2,180 symptom records generated from medical profiles</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" data-num="2">🧹</div>
+      <div class="pipe-title">Cleaning</div>
+      <div class="pipe-desc">Mode imputation + deduplication → 1,301 clean samples</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" data-num="3">📊</div>
+      <div class="pipe-title">EDA & Transform</div>
+      <div class="pipe-desc">4 charts, label encoding, 2 engineered features</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" data-num="4">🎛️</div>
+      <div class="pipe-title">Train & Tune</div>
+      <div class="pipe-desc">3 models compared, GridSearchCV over 18 configs</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-bubble" data-num="5">🚀</div>
+      <div class="pipe-title">Deploy</div>
+      <div class="pipe-desc">Flask app with 5 pages and real-time predictions</div>
+    </div>
+  </div>
+</section>
+
+<!-- DISEASES -->
+<section class="diseases reveal">
+  <div class="section-label">Coverage</div>
+  <h2 class="features-headline" style="font-size:clamp(2rem,3.5vw,3rem)">12 diseases.<br/><span>One model.</span></h2>
+  <div class="disease-strip">
+    <div class="disease-card dc-1"><span class="disease-emoji">🤧</span><div class="disease-name">Common Cold</div><div class="disease-risk risk-l">Low Risk</div></div>
+    <div class="disease-card dc-2"><span class="disease-emoji">🤒</span><div class="disease-name">Influenza</div><div class="disease-risk risk-m">Medium</div></div>
+    <div class="disease-card dc-3"><span class="disease-emoji">🦠</span><div class="disease-name">COVID-19</div><div class="disease-risk risk-h">High Risk</div></div>
+    <div class="disease-card dc-1"><span class="disease-emoji">🫁</span><div class="disease-name">Pneumonia</div><div class="disease-risk risk-h">High Risk</div></div>
+    <div class="disease-card dc-4"><span class="disease-emoji">🦟</span><div class="disease-name">Dengue</div><div class="disease-risk risk-h">High Risk</div></div>
+    <div class="disease-card dc-5"><span class="disease-emoji">💉</span><div class="disease-name">Typhoid</div><div class="disease-risk risk-h">High Risk</div></div>
+    <div class="disease-card dc-2"><span class="disease-emoji">🤮</span><div class="disease-name">Gastroenteritis</div><div class="disease-risk risk-m">Medium</div></div>
+    <div class="disease-card dc-3"><span class="disease-emoji">🧠</span><div class="disease-name">Migraine</div><div class="disease-risk risk-l">Low Risk</div></div>
+    <div class="disease-card dc-4"><span class="disease-emoji">🩸</span><div class="disease-name">Anemia</div><div class="disease-risk risk-m">Medium</div></div>
+    <div class="disease-card dc-1"><span class="disease-emoji">❤️</span><div class="disease-name">Hypertension</div><div class="disease-risk risk-m">Medium</div></div>
+    <div class="disease-card dc-5"><span class="disease-emoji">🍬</span><div class="disease-name">Diabetes</div><div class="disease-risk risk-m">Medium</div></div>
+    <div class="disease-card dc-2"><span class="disease-emoji">🌡️</span><div class="disease-name">Malaria</div><div class="disease-risk risk-h">High Risk</div></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section reveal">
+  <h2 class="cta-headline">Ready to <span>predict?</span></h2>
+  <p class="cta-sub">Select your symptoms and let the model do the work. No sign-up required.</p>
+  <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+    <a href="/predict" class="btn-primary" style="font-size:1.1rem;padding:18px 44px">
+      Start Predicting
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a href="/model" class="btn-ghost" style="font-size:1.1rem;padding:17px 40px">View Model Metrics</a>
+  </div>
+  <p style="margin-top:28px;font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted)">
+    ⚕️ Educational purposes only · Not a substitute for professional medical advice · By Krunal Jadhav
+  </p>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div>© 2025 MedAssist Pro · PGA Capstone Project 2 · By Krunal Jadhav</div>
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="/predict">Predictor</a>
+    <a href="/eda">EDA</a>
+    <a href="/model">Model</a>
+    <a href="/chat">Chat</a>
+  </div>
+</footer>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  setTimeout(() => {
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  }, 80);
+});
+document.querySelectorAll('a,button,.feat-card,.disease-card,.pipe-bubble').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.style.transform = 'translate(-50%,-50%) scale(2.5)'; ring.style.transform = 'translate(-50%,-50%) scale(1.4)'; });
+  el.addEventListener('mouseleave', () => { cursor.style.transform = 'translate(-50%,-50%) scale(1)'; ring.style.transform = 'translate(-50%,-50%) scale(1)'; });
+});
+
+// Particle canvas
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+const particles = Array.from({length:80}, () => ({
+  x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+  vx: (Math.random()-.5)*.3, vy: (Math.random()-.5)*.3,
+  size: Math.random()*2+.5,
+  color: Math.random() > .7 ? '#00ff88' : Math.random() > .5 ? '#00e0ff' : '#ffffff',
+  alpha: Math.random()*.5+.1
+}));
+
+function animCanvas() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x<0||p.x>canvas.width) p.vx*=-1;
+    if (p.y<0||p.y>canvas.height) p.vy*=-1;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.alpha;
+    ctx.fill();
+  });
+  // Draw connections
+  ctx.globalAlpha = 1;
+  particles.forEach((p,i) => {
+    particles.slice(i+1).forEach(q => {
+      const d = Math.hypot(p.x-q.x,p.y-q.y);
+      if (d < 100) {
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y);
+        ctx.strokeStyle = '#00ff88';
+        ctx.globalAlpha = (.1 - d/1000) * .8;
+        ctx.lineWidth = .4;
+        ctx.stroke();
+      }
+    });
+  });
+  requestAnimationFrame(animCanvas);
+}
+animCanvas();
+
+// Count-up numbers
+function countUp(el, target, duration=1500) {
+  const start = Date.now();
+  const step = () => {
+    const progress = Math.min((Date.now()-start)/duration, 1);
+    const ease = 1 - Math.pow(1-progress, 3);
+    el.textContent = Math.round(target * ease);
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+const statNums = document.querySelectorAll('.stat-num[data-target]');
+const statsObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { const t = +e.target.dataset.target; countUp(e.target, t); statsObserver.unobserve(e.target); }});
+}, {threshold:.5});
+statNums.forEach(n => statsObserver.observe(n));
+
+// Scroll reveals
+const reveals = document.querySelectorAll('.reveal');
+const ro = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, {threshold:.12});
+reveals.forEach(r => ro.observe(r));
+</script>
+</body>
+</html>

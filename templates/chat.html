@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Health Chat — MedAssist Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--ink:#03050a;--neon:#00ff88;--neon2:#00e0ff;--dim:#1a1f1a;--mid:#22302a;--muted:#6b8c6b;--border:rgba(0,255,136,.18);--text:#e8f0e8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--ink);color:var(--text);height:100vh;overflow:hidden;cursor:none;display:flex;flex-direction:column}
+#cursor{position:fixed;width:10px;height:10px;background:var(--neon);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:transform .1s}
+#cursor-ring{position:fixed;width:32px;height:32px;border:1px solid rgba(0,255,136,.35);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .12s;mix-blend-mode:screen}
+
+/* NAV */
+.nav{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:14px 40px;border-bottom:1px solid var(--border);background:rgba(3,5,10,.95);backdrop-filter:blur(20px);z-index:100}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-mark{width:30px;height:30px;background:var(--neon);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:var(--ink)}
+.nav-title{font-family:'Syne',sans-serif;font-weight:800;font-size:.95rem;color:var(--text)}.nav-title span{color:var(--neon)}
+.nav-links{display:flex;gap:4px}
+.nl{padding:6px 14px;border-radius:3px;font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-decoration:none;color:var(--muted);border:1px solid transparent;transition:all .2s;text-transform:uppercase}
+.nl:hover{color:var(--neon);border-color:var(--border)}.nl.active{color:var(--neon);border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.06)}
+
+/* CHAT LAYOUT */
+.chat-shell{flex:1;display:grid;grid-template-columns:280px 1fr;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{border-right:1px solid var(--border);display:flex;flex-direction:column;background:#0d1410;overflow:hidden}
+.sb-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.sb-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:#fff}
+.new-btn{padding:6px 14px;border-radius:3px;background:var(--neon);border:none;color:var(--ink);font-family:'DM Mono',monospace;font-size:.65rem;font-weight:700;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .2s}
+.new-btn:hover{background:#00e07a;transform:translateY(-1px)}
+.sb-list{flex:1;overflow-y:auto;padding:8px}
+.chat-item{padding:10px 12px;border-radius:4px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:all .15s}
+.chat-item:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.06)}
+.chat-item.active{background:rgba(0,255,136,.08);border-color:rgba(0,255,136,.25)}
+.ci-text{font-size:.78rem;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-item.active .ci-text{color:var(--neon)}
+.ci-actions{display:flex;gap:2px;opacity:0;transition:opacity .2s}
+.chat-item:hover .ci-actions{opacity:1}
+.ci-btn{border:none;background:transparent;color:var(--muted);font-size:.7rem;padding:2px 5px;border-radius:3px;cursor:pointer;transition:all .15s;font-family:'DM Mono',monospace}
+.ci-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.sb-footer{padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.sb-disclaimer{font-size:.68rem;color:rgba(107,140,107,.5);line-height:1.5;font-family:'DM Mono',monospace}
+
+/* MAIN CHAT */
+.chat-main{display:flex;flex-direction:column;background:#0a0f0a;overflow:hidden}
+.chat-topbar{padding:14px 24px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;background:rgba(10,15,10,.9)}
+.ct-info{}
+.ct-title{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:#fff}
+.ct-sub{font-size:.72rem;color:var(--muted);margin-top:2px}
+.ct-status{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:.65rem;color:var(--neon);letter-spacing:.06em}
+.status-dot{width:6px;height:6px;background:var(--neon);border-radius:50%;animation:pulse-s 2s infinite}
+@keyframes pulse-s{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* MESSAGES */
+.chat-body{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.msg-row{display:flex;gap:10px;align-items:flex-start;animation:msg-in .3s ease both}
+@keyframes msg-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.msg-row.user{flex-direction:row-reverse}
+.av{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.av.bot{background:linear-gradient(135deg,rgba(0,255,136,.3),rgba(0,224,255,.2));border:1px solid var(--border)}
+.av.user{background:rgba(0,100,200,.3);border:1px solid rgba(100,160,255,.2)}
+.bubble{max-width:72%;padding:12px 16px;border-radius:8px;font-size:.84rem;line-height:1.7;white-space:pre-wrap}
+.bubble.bot{background:var(--dim);border:1px solid var(--border);border-top-left-radius:2px}
+.bubble.user{background:rgba(0,80,180,.25);border:1px solid rgba(100,150,255,.15);border-top-right-radius:2px}
+.bubble-time{font-family:'DM Mono',monospace;font-size:.6rem;color:rgba(107,140,107,.5);margin-top:4px;letter-spacing:.04em}
+
+/* QUICK PROMPTS */
+.quick-row{padding:0 24px 12px;display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.qp{padding:6px 12px;border-radius:3px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:.65rem;cursor:pointer;transition:all .2s;letter-spacing:.04em;text-transform:uppercase}
+.qp:hover{border-color:var(--neon);color:var(--neon);background:rgba(0,255,136,.05)}
+
+/* INPUT */
+.input-area{padding:16px 24px;border-top:1px solid var(--border);flex-shrink:0;background:rgba(10,15,10,.9)}
+.input-row{display:flex;gap:10px}
+.chat-input{flex:1;padding:12px 16px;border-radius:4px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);font-size:.85rem;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s}
+.chat-input:focus{border-color:rgba(0,255,136,.45);background:rgba(0,255,136,.03)}
+.chat-input::placeholder{color:var(--muted)}
+.send-btn{padding:12px 24px;border-radius:4px;background:var(--neon);border:none;color:var(--ink);font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;white-space:nowrap}
+.send-btn:hover:not(:disabled){background:#00e07a;transform:translateY(-1px);box-shadow:0 0 20px rgba(0,255,136,.3)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+.input-hint{font-family:'DM Mono',monospace;font-size:.62rem;color:rgba(107,140,107,.4);margin-top:8px;text-align:center;letter-spacing:.04em}
+
+/* TYPING */
+.typing-bubble{display:flex;align-items:center;gap:4px;padding:12px 16px;background:var(--dim);border:1px solid var(--border);border-radius:8px;border-top-left-radius:2px;width:56px}
+.t-dot{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:t-bounce .8s ease infinite}
+.t-dot:nth-child(2){animation-delay:.15s}.t-dot:nth-child(3){animation-delay:.3s}
+@keyframes t-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px);background:var(--neon)}}
+
+/* SCROLLBAR */
+.chat-body::-webkit-scrollbar,.sb-list::-webkit-scrollbar{width:3px}
+.chat-body::-webkit-scrollbar-track,.sb-list::-webkit-scrollbar-track{background:transparent}
+.chat-body::-webkit-scrollbar-thumb,.sb-list::-webkit-scrollbar-thumb{background:var(--mid);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="cursor"></div><div id="cursor-ring"></div>
+
+<nav class="nav">
+  <a href="/" class="nav-logo"><div class="nav-mark">M+</div><div class="nav-title">Med<span>Assist</span> Pro</div></a>
+  <div class="nav-links">
+    <a href="/" class="nl">Home</a><a href="/predict" class="nl">Predictor</a>
+    <a href="/eda" class="nl">EDA</a><a href="/model" class="nl">Model</a><a href="/chat" class="nl active">Chat</a>
+  </div>
+</nav>
+
+<div class="chat-shell">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-header">
+      <div class="sb-title">Conversations</div>
+      <button class="new-btn" onclick="newChat()">+ New</button>
+    </div>
+    <div class="sb-list" id="chatList"></div>
+    <div class="sb-footer">
+      <div class="sb-disclaimer">⚕️ For educational purposes only. Not medical advice.</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="chat-main">
+    <div class="chat-topbar">
+      <div class="ct-info">
+        <div class="ct-title">🩺 MedAssist Health Assistant</div>
+        <div class="ct-sub">Ask about diseases, symptoms, or health topics</div>
+      </div>
+      <div class="ct-status"><div class="status-dot"></div>AI ONLINE</div>
+    </div>
+
+    <div class="chat-body" id="chatBody"></div>
+
+    <div class="quick-row" id="quickRow">
+      <button class="qp" onclick="sendQuick('Tell me about dengue fever')">🦟 Dengue</button>
+      <button class="qp" onclick="sendQuick('What causes chest pain?')">💔 Chest Pain</button>
+      <button class="qp" onclick="sendQuick('What are COVID-19 symptoms?')">🦠 COVID-19</button>
+      <button class="qp" onclick="sendQuick('What is malaria?')">🌡️ Malaria</button>
+      <button class="qp" onclick="sendQuick('Tell me about diabetes')">🍬 Diabetes</button>
+      <button class="qp" onclick="sendQuick('What features did you use for ML?')">🤖 About This App</button>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <input class="chat-input" id="chatInput" type="text" placeholder="Ask about a disease, symptom, or treatment..."/>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">Send ➤</button>
+      </div>
+      <div class="input-hint">Press ENTER to send · Powered by MedAssist rule-based engine · Not a medical diagnostic tool</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+document.addEventListener('mousemove',e=>{cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';setTimeout(()=>{ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px'},80)});
+document.querySelectorAll('a,button,.chat-item').forEach(el=>{el.addEventListener('mouseenter',()=>{cursor.style.transform='translate(-50%,-50%) scale(2.5)';ring.style.transform='translate(-50%,-50%) scale(1.4)'});el.addEventListener('mouseleave',()=>{cursor.style.transform='translate(-50%,-50%) scale(1)';ring.style.transform='translate(-50%,-50%) scale(1)'})});
+
+let currentChatId=null, isSending=false, chatsCache=[];
+
+function timeNow(){const d=new Date();return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+
+function appendMsg(text, role) {
+  const body=document.getElementById('chatBody');
+  const row=document.createElement('div');
+  row.className='msg-row '+(role==='user'?'user':'bot');
+  const av=document.createElement('div');
+  av.className='av '+(role==='user'?'user':'bot');
+  av.textContent=role==='user'?'👤':'🩺';
+  const wrap=document.createElement('div');
+  const bub=document.createElement('div');
+  bub.className='bubble '+(role==='user'?'user':'bot');
+  bub.textContent=text;
+  const time=document.createElement('div');
+  time.className='bubble-time';
+  time.textContent=timeNow();
+  wrap.append(bub,time);
+  if(role==='user'){row.append(wrap,av)}else{row.append(av,wrap)}
+  body.appendChild(row);
+  body.scrollTop=body.scrollHeight;
+  // Hide quick prompts after first user message
+  if(role==='user') document.getElementById('quickRow').style.display='none';
+}
+
+function showTyping(){
+  const body=document.getElementById('chatBody');
+  const row=document.createElement('div');
+  row.className='msg-row bot';row.id='typing-row';
+  const av=document.createElement('div');av.className='av bot';av.textContent='🩺';
+  const bub=document.createElement('div');bub.className='typing-bubble';
+  bub.innerHTML='<div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>';
+  row.append(av,bub);body.appendChild(row);body.scrollTop=body.scrollHeight;
+}
+function removeTyping(){const el=document.getElementById('typing-row');if(el)el.remove()}
+
+async function loadChats(){
+  const res=await fetch('/chats');
+  const data=await res.json();
+  chatsCache=data.chats||[];
+  renderList();
+  if(!currentChatId&&chatsCache.length>0){currentChatId=chatsCache[0].id;renderList();await loadMessages(currentChatId)}
+  else if(!currentChatId){await newChat()}
+}
+
+function renderList(){
+  const el=document.getElementById('chatList');el.innerHTML='';
+  chatsCache.forEach(c=>{
+    const item=document.createElement('div');
+    item.className='chat-item'+(c.id===currentChatId?' active':'');
+    item.innerHTML=`<div class="ci-text">${c.title}</div><div class="ci-actions"><button class="ci-btn" onclick="event.stopPropagation();ren('${c.id}','${c.title.replace(/'/g,"\\'")}')">✏</button><button class="ci-btn" onclick="event.stopPropagation();del('${c.id}')">🗑</button></div>`;
+    item.onclick=()=>sel(c.id);
+    el.appendChild(item);
+  });
+}
+
+async function loadMessages(id){
+  const res=await fetch(`/chats/${id}/messages`);
+  const data=await res.json();
+  document.getElementById('chatBody').innerHTML='';
+  document.getElementById('quickRow').style.display='flex';
+  if(!data.messages||data.messages.length===0){appendMsg("Hi! I'm MedAssist Pro 🩺 Ask me about any disease, symptom, or health topic. You can also try the quick prompts below.",'assistant')}
+  else{data.messages.forEach(m=>appendMsg(m.content,m.role));document.getElementById('quickRow').style.display='none'}
+}
+
+async function sel(id){currentChatId=id;renderList();await loadMessages(id)}
+
+async function newChat(){
+  const res=await fetch('/chats',{method:'POST'});
+  const data=await res.json();
+  currentChatId=data.id;
+  await loadChats();
+  document.getElementById('chatBody').innerHTML='';
+  document.getElementById('quickRow').style.display='flex';
+  appendMsg("New conversation started! 🩺 Ask me about any disease, symptom, or health topic.",'assistant');
+}
+
+async function sendMsg(){
+  const input=document.getElementById('chatInput');
+  const text=input.value.trim();
+  if(!text||isSending)return;
+  isSending=true;
+  document.getElementById('sendBtn').disabled=true;
+  appendMsg(text,'user');
+  input.value='';
+  showTyping();
+  try{
+    const res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,chat_id:currentChatId})});
+    const data=await res.json();
+    removeTyping();
+    if(data.chat_id&&data.chat_id!==currentChatId)currentChatId=data.chat_id;
+    appendMsg(data.reply||'No response.','assistant');
+    await loadChats();
+  }catch(e){removeTyping();appendMsg('Connection error. Please try again.','assistant')}
+  finally{isSending=false;document.getElementById('sendBtn').disabled=false}
+}
+
+function sendQuick(text){document.getElementById('chatInput').value=text;sendMsg()}
+
+async function ren(id,old){const t=prompt('Rename:',old);if(!t)return;await fetch(`/chats/${id}/rename`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:t})});await loadChats()}
+async function del(id){if(!confirm('Delete this conversation?'))return;await fetch(`/chats/${id}`,{method:'DELETE'});if(id===currentChatId)currentChatId=null;await loadChats();if(!currentChatId&&chatsCache.length>0){currentChatId=chatsCache[0].id;await loadMessages(currentChatId)}}
+
+document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
+
+loadChats();
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{
+  "dataset": {
+    "total_samples": 1301,
+    "diseases": 12,
+    "features": 17,
+    "cleaning": {
+      "rows_before": 1321,
+      "rows_after": 1301,
+      "nulls_fixed": 50,
+      "duplicates_removed": 20
+    }
+  },
+  "model_comparison": {
+    "Decision Tree": {
+      "accuracy": 41.0,
+      "f1": 40.6,
+      "cv": 45.66
+    },
+    "Random Forest": {
+      "accuracy": 54.02,
+      "f1": 53.38,
+      "cv": 55.57
+    },
+    "Gradient Boosting": {
+      "accuracy": 60.15,
+      "f1": 60.05,
+      "cv": 60.03
+    }
+  },
+  "best_model": {
+    "name": "Random Forest (Tuned)",
+    "params": {
+      "max_depth": 15,
+      "min_samples_split": 5,
+      "n_estimators": 300
+    },
+    "accuracy": 59.39,
+    "f1_score": 58.68,
+    "cv_score": 59.11
+  },
+  "business_insights": {
+    "high_risk_diseases": [
+      "Pneumonia",
+      "COVID-19",
+      "Malaria",
+      "Typhoid",
+      "Dengue Fever"
+    ],
+    "most_common_symptom": "fatigue",
+    "rarest_symptom": "rash",
+    "disease_risk_scores": {
+      "Flu": 0.32,
+      "Common Cold": 0.064,
+      "COVID-19": 0.536,
+      "Pneumonia": 0.903,
+      "Dengue Fever": 0.353,
+      "Gastroenteritis": 0.174,
+      "Migraine": 0.048,
+      "Anemia": 0.329,
+      "Hypertension": 0.349,
+      "Malaria": 0.425,
+      "Typhoid": 0.358,
+      "Diabetes": 0.129
+    },
+    "top_features": [
+      "symptom_count",
+      "high_risk_score",
+      "fever",
+      "cough",
+      "runny_nose"
+    ]
+  }
+}

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Disease Predictor — MedAssist Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--ink:#03050a;--neon:#00ff88;--neon2:#00e0ff;--neon3:#ff3cac;--dim:#1a1f1a;--mid:#22302a;--muted:#6b8c6b;--border:rgba(0,255,136,.18);--text:#e8f0e8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--ink);color:var(--text);min-height:100vh;cursor:none}
+#cursor{position:fixed;width:10px;height:10px;background:var(--neon);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:transform .1s}
+#cursor-ring{position:fixed;width:32px;height:32px;border:1px solid rgba(0,255,136,.35);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .12s ease;mix-blend-mode:screen}
+
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 40px;border-bottom:1px solid var(--border);background:rgba(3,5,10,.85);backdrop-filter:blur(20px)}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-mark{width:30px;height:30px;background:var(--neon);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:var(--ink)}
+.nav-title{font-family:'Syne',sans-serif;font-weight:800;font-size:.95rem;color:var(--text)}
+.nav-title span{color:var(--neon)}
+.breadcrumb{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);letter-spacing:.1em;display:flex;align-items:center;gap:8px}
+.breadcrumb a{color:var(--muted);text-decoration:none;transition:color .2s}
+.breadcrumb a:hover{color:var(--neon)}
+.breadcrumb-sep{opacity:.4}
+.nav-links{display:flex;gap:4px}
+.nl{padding:6px 14px;border-radius:3px;font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-decoration:none;color:var(--muted);border:1px solid transparent;transition:all .2s;text-transform:uppercase}
+.nl:hover{color:var(--neon);border-color:var(--border)}
+.nl.active{color:var(--neon);border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.06)}
+
+.main{padding:100px 40px 60px;max-width:1400px;margin:0 auto}
+.page-header{margin-bottom:48px}
+.page-eyebrow{font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.15em;color:var(--neon);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.page-eyebrow::before{content:'';display:block;width:24px;height:1px;background:var(--neon)}
+.page-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:800;line-height:1.1;margin-bottom:12px}
+.page-title span{color:var(--neon)}
+.page-desc{color:var(--muted);font-size:.9rem;max-width:520px;line-height:1.7;font-weight:300}
+
+.grid-layout{display:grid;grid-template-columns:1fr 440px;gap:24px;align-items:start}
+@media(max-width:1000px){.grid-layout{grid-template-columns:1fr}}
+
+/* SYMPTOM SELECTOR */
+.sym-panel{background:var(--dim);border:1px solid var(--border);border-radius:6px;padding:28px}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.panel-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:#fff}
+.sel-count{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--neon);background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.25);padding:3px 10px;border-radius:2px;letter-spacing:.06em}
+
+.sym-categories{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.sym-cat{padding:5px 12px;border-radius:2px;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all .2s;background:transparent}
+.sym-cat:hover,.sym-cat.active{border-color:var(--neon);color:var(--neon);background:rgba(0,255,136,.06)}
+
+.sym-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:24px}
+@media(max-width:700px){.sym-grid{grid-template-columns:repeat(2,1fr)}}
+
+.sym-btn{
+  padding:12px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.02);color:#7a9a7a;
+  font-size:.78rem;cursor:pointer;transition:all .2s;
+  text-align:left;font-family:'DM Sans',sans-serif;
+  display:flex;align-items:center;gap:8px;
+  position:relative;overflow:hidden;
+}
+.sym-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,255,136,.06),transparent);opacity:0;transition:opacity .2s}
+.sym-btn:hover{border-color:rgba(0,255,136,.3);color:var(--text);transform:translateY(-1px)}
+.sym-btn:hover::before{opacity:1}
+.sym-btn.active{border-color:var(--neon);background:rgba(0,255,136,.08);color:var(--neon)}
+.sym-btn.active::before{opacity:1}
+.sym-check{width:16px;height:16px;border-radius:2px;border:1px solid currentColor;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;transition:background .2s}
+.sym-btn.active .sym-check{background:var(--neon);border-color:var(--neon);color:var(--ink)}
+.sym-label{font-size:.8rem;line-height:1.2}
+.sym-emoji{font-size:.9rem;flex-shrink:0}
+
+.actions-row{display:flex;gap:10px}
+.btn-predict{flex:1;padding:14px;border-radius:4px;background:var(--neon);border:none;color:var(--ink);font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;cursor:pointer;transition:all .25s;letter-spacing:.02em}
+.btn-predict:hover:not(:disabled){background:#00e07a;transform:translateY(-2px);box-shadow:0 0 30px rgba(0,255,136,.4)}
+.btn-predict:disabled{opacity:.4;cursor:not-allowed}
+.btn-clear{padding:14px 20px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;cursor:pointer;transition:all .2s;letter-spacing:.06em;text-transform:uppercase}
+.btn-clear:hover{border-color:var(--neon3);color:var(--neon3)}
+
+/* RIGHT PANEL */
+.right-col{display:flex;flex-direction:column;gap:18px}
+
+/* RESULT CARD */
+.result-card{background:var(--dim);border:1px solid var(--border);border-radius:6px;padding:28px;min-height:280px;position:relative;overflow:hidden}
+.result-idle{display:flex;flex-direction:column;align-items:center;justify-content:center;height:220px;gap:12px;text-align:center}
+.idle-icon{font-size:3rem;opacity:.4}
+.idle-text{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.result-content{display:none}
+.result-content.show{display:block}
+.result-idle.hide{display:none}
+
+.top-disease{margin-bottom:20px}
+.td-label{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.td-name{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#fff;line-height:1;margin-bottom:8px}
+.td-risk{display:inline-block;padding:3px 10px;border-radius:2px;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase}
+.risk-high{background:rgba(255,60,172,.15);color:#ff3cac;border:1px solid rgba(255,60,172,.35)}
+.risk-medium{background:rgba(255,215,0,.12);color:#ffd700;border:1px solid rgba(255,215,0,.3)}
+.risk-low{background:rgba(0,255,136,.1);color:var(--neon);border:1px solid rgba(0,255,136,.25)}
+
+.conf-bars{margin-bottom:20px}
+.cb-row{margin-bottom:10px}
+.cb-header{display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:5px}
+.cb-name{color:var(--text)}
+.cb-pct{font-family:'DM Mono',monospace;color:var(--neon)}
+.cb-track{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.cb-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--neon),var(--neon2));transition:width .8s cubic-bezier(.34,1.56,.64,1);width:0}
+
+.advice-box{padding:14px;background:rgba(0,255,136,.05);border-left:2px solid var(--neon);border-radius:0 4px 4px 0;font-size:.8rem;color:var(--muted);line-height:1.7}
+.advice-box strong{color:var(--text)}
+
+/* INSIGHTS CARD */
+.insights-card{background:var(--dim);border:1px solid var(--border);border-radius:6px;padding:22px}
+.ic-title{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.insight-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.8rem}
+.insight-row:last-child{border-bottom:none}
+.ir-label{color:var(--muted)}
+.ir-val{font-family:'DM Mono',monospace;color:var(--neon);font-size:.75rem}
+
+/* DISCLAIMER */
+.disclaimer{padding:12px 16px;background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.2);border-radius:4px;font-size:.75rem;color:#a09060;line-height:1.6;display:flex;gap:10px;align-items:flex-start}
+
+@keyframes fadeSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.anim-in{animation:fadeSlide .4s ease both}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<nav class="nav">
+  <a href="/" class="nav-logo">
+    <div class="nav-mark">M+</div>
+    <div class="nav-title">Med<span>Assist</span> Pro</div>
+  </a>
+  <div class="breadcrumb">
+    <a href="/">Home</a><span class="breadcrumb-sep">›</span>
+    <span style="color:var(--neon)">Disease Predictor</span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nl">Home</a>
+    <a href="/predict" class="nl active">Predictor</a>
+    <a href="/eda" class="nl">EDA</a>
+    <a href="/model" class="nl">Model</a>
+    <a href="/chat" class="nl">Chat</a>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="page-header">
+    <div class="page-eyebrow">Module 05 — Deployment</div>
+    <h1 class="page-title">Disease <span>Predictor</span></h1>
+    <p class="page-desc">Select the symptoms you're experiencing. Our trained Random Forest model will analyse the combination and return the top 3 predicted diseases with confidence scores.</p>
+  </div>
+
+  <div class="grid-layout">
+    <!-- LEFT: SYMPTOM SELECTOR -->
+    <div class="sym-panel anim-in">
+      <div class="panel-header">
+        <div class="panel-title">🔬 Select Symptoms</div>
+        <div class="sel-count" id="selCount">0 / 15 selected</div>
+      </div>
+
+      <div class="sym-grid" id="symGrid">
+        <button class="sym-btn" onclick="toggleSym(this,'fever')"><span class="sym-emoji">🌡️</span><div><div class="sym-check"></div></div><span class="sym-label">Fever</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'cough')"><span class="sym-emoji">😮‍💨</span><div><div class="sym-check"></div></div><span class="sym-label">Cough</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'fatigue')"><span class="sym-emoji">😴</span><div><div class="sym-check"></div></div><span class="sym-label">Fatigue</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'headache')"><span class="sym-emoji">🤕</span><div><div class="sym-check"></div></div><span class="sym-label">Headache</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'body_pain')"><span class="sym-emoji">💢</span><div><div class="sym-check"></div></div><span class="sym-label">Body Pain</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'nausea')"><span class="sym-emoji">🤢</span><div><div class="sym-check"></div></div><span class="sym-label">Nausea</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'vomiting')"><span class="sym-emoji">🤮</span><div><div class="sym-check"></div></div><span class="sym-label">Vomiting</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'diarrhea')"><span class="sym-emoji">🚽</span><div><div class="sym-check"></div></div><span class="sym-label">Diarrhea</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'chest_pain')"><span class="sym-emoji">💔</span><div><div class="sym-check"></div></div><span class="sym-label">Chest Pain</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'shortness_breath')"><span class="sym-emoji">😮</span><div><div class="sym-check"></div></div><span class="sym-label">Short of Breath</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'sore_throat')"><span class="sym-emoji">🗣️</span><div><div class="sym-check"></div></div><span class="sym-label">Sore Throat</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'runny_nose')"><span class="sym-emoji">👃</span><div><div class="sym-check"></div></div><span class="sym-label">Runny Nose</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'loss_appetite')"><span class="sym-emoji">🍽️</span><div><div class="sym-check"></div></div><span class="sym-label">Loss of Appetite</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'dizziness')"><span class="sym-emoji">💫</span><div><div class="sym-check"></div></div><span class="sym-label">Dizziness</span></button>
+        <button class="sym-btn" onclick="toggleSym(this,'rash')"><span class="sym-emoji">🔴</span><div><div class="sym-check"></div></div><span class="sym-label">Skin Rash</span></button>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn-predict" id="predictBtn" onclick="runPredict()" disabled>🔍 Analyse Symptoms</button>
+        <button class="btn-clear" onclick="clearAll()">✕ Clear</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS + INSIGHTS -->
+    <div class="right-col">
+      <div class="result-card">
+        <div class="result-idle" id="idleState">
+          <div class="idle-icon">🧬</div>
+          <div class="idle-text">Awaiting symptom selection</div>
+          <div style="font-size:.75rem;color:rgba(107,140,107,.5);margin-top:4px">Select at least one symptom to begin</div>
+        </div>
+        <div class="result-content" id="resultContent">
+          <div class="top-disease">
+            <div class="td-label">Primary Prediction</div>
+            <div class="td-name" id="tdName">—</div>
+            <div class="td-risk" id="tdRisk">—</div>
+          </div>
+          <div class="conf-bars" id="confBars"></div>
+          <div class="advice-box" id="adviceBox"></div>
+        </div>
+      </div>
+
+      <div class="insights-card">
+        <div class="ic-title">💡 Model Insights</div>
+        <div class="insight-row"><span class="ir-label">Top predictive feature</span><span class="ir-val">symptom_count</span></div>
+        <div class="insight-row"><span class="ir-label">Model used</span><span class="ir-val">Random Forest</span></div>
+        <div class="insight-row"><span class="ir-label">Test accuracy</span><span class="ir-val">59.4%</span></div>
+        <div class="insight-row"><span class="ir-label">5-Fold CV score</span><span class="ir-val">59.1%</span></div>
+        <div class="insight-row"><span class="ir-label">Diseases tracked</span><span class="ir-val">12 classes</span></div>
+        <div class="insight-row"><span class="ir-label">Training samples</span><span class="ir-val">1,301</span></div>
+      </div>
+
+      <div class="disclaimer">
+        <span>⚠️</span>
+        <span><strong style="color:#d4a"  >Medical Disclaimer:</strong> This is an educational ML demonstration only. It is NOT a diagnostic tool and does not replace professional medical advice. Always consult a qualified doctor.</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+document.addEventListener('mousemove',e=>{cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';setTimeout(()=>{ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px'},80)});
+document.querySelectorAll('a,button').forEach(el=>{el.addEventListener('mouseenter',()=>{cursor.style.transform='translate(-50%,-50%) scale(2.5)';ring.style.transform='translate(-50%,-50%) scale(1.4)'});el.addEventListener('mouseleave',()=>{cursor.style.transform='translate(-50%,-50%) scale(1)';ring.style.transform='translate(-50%,-50%) scale(1)'})});
+
+const selected = new Set();
+function toggleSym(btn, sym) {
+  const check = btn.querySelector('.sym-check');
+  if (selected.has(sym)) { selected.delete(sym); btn.classList.remove('active'); check.textContent=''; }
+  else { selected.add(sym); btn.classList.add('active'); check.textContent='✓'; }
+  document.getElementById('selCount').textContent = selected.size + ' / 15 selected';
+  document.getElementById('predictBtn').disabled = selected.size === 0;
+}
+function clearAll() {
+  selected.clear();
+  document.querySelectorAll('.sym-btn').forEach(b=>{b.classList.remove('active');const c=b.querySelector('.sym-check');if(c)c.textContent=''});
+  document.getElementById('selCount').textContent='0 / 15 selected';
+  document.getElementById('predictBtn').disabled=true;
+  document.getElementById('resultContent').classList.remove('show');
+  document.getElementById('idleState').classList.remove('hide');
+}
+
+const adviceMap = {
+  "Flu":"Rest and stay hydrated. OTC fever reducers can help. See a doctor if symptoms worsen after 7 days or you're in a high-risk group.",
+  "Common Cold":"Warm fluids, rest, and saline nasal spray. Resolves in 7–10 days. No antibiotics needed for viral infections.",
+  "COVID-19":"⚠️ Isolate immediately. Monitor oxygen levels. Contact your healthcare provider and follow local public health guidelines.",
+  "Pneumonia":"⚠️ Seek prompt medical attention. Often requires prescription antibiotics. Severe cases may need hospitalisation.",
+  "Dengue Fever":"⚠️ No specific antiviral — stay well hydrated, monitor platelet counts. Seek emergency care if you notice bleeding or severe abdominal pain.",
+  "Typhoid":"⚠️ Requires prescription antibiotics. Practice strict hygiene. Complete the full antibiotic course.",
+  "Gastroenteritis":"Stay hydrated with oral rehydration solution. Bland diet, rest. See a doctor if vomiting persists >48 hours.",
+  "Migraine":"Dark, quiet room. OTC pain relievers may help. Keep a migraine diary and consult a neurologist for recurring episodes.",
+  "Anemia":"Increase iron and B12-rich foods. Consult a doctor for blood tests and targeted supplementation.",
+  "Hypertension":"⚠️ Monitor blood pressure regularly. Reduce salt, exercise, manage stress. Consult your doctor about medication.",
+  "Diabetes":"Monitor blood sugar levels, follow a low-GI diet. Consult your doctor for a personalised management plan.",
+  "Malaria":"⚠️ Requires immediate diagnosis and antimalarial medication. Do not delay seeking care."
+};
+const riskMap = {"Pneumonia":"high","COVID-19":"high","Malaria":"high","Dengue Fever":"high","Typhoid":"high","Flu":"medium","Hypertension":"medium","Diabetes":"medium","Anemia":"medium","Gastroenteritis":"medium","Common Cold":"low","Migraine":"low"};
+
+async function runPredict() {
+  const btn=document.getElementById('predictBtn');
+  btn.disabled=true; btn.textContent='⏳ Analysing...';
+  try {
+    const res = await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symptoms:[...selected]})});
+    const data = await res.json();
+    if(data.error){alert(data.error);return}
+    showResult(data);
+  } catch(e){alert('Prediction failed. Check server.')}
+  finally{btn.disabled=false;btn.textContent='🔍 Analyse Symptoms';btn.disabled=selected.size===0}
+}
+
+function showResult(data) {
+  const top=data.top3[0];
+  document.getElementById('idleState').classList.add('hide');
+  const rc=document.getElementById('resultContent');
+  rc.classList.add('show');
+  document.getElementById('tdName').textContent=top.disease;
+  const riskEl=document.getElementById('tdRisk');
+  const risk=riskMap[top.disease]||'medium';
+  riskEl.textContent=risk.charAt(0).toUpperCase()+risk.slice(1)+' Risk';
+  riskEl.className='td-risk risk-'+risk;
+  const bars=document.getElementById('confBars');
+  bars.innerHTML='';
+  data.top3.forEach(r=>{
+    bars.innerHTML+=`<div class="cb-row"><div class="cb-header"><span class="cb-name">${r.disease}</span><span class="cb-pct">${r.confidence}%</span></div><div class="cb-track"><div class="cb-fill" style="width:0%" data-w="${r.confidence}%"></div></div></div>`;
+  });
+  setTimeout(()=>{document.querySelectorAll('.cb-fill').forEach(f=>{f.style.width=f.dataset.w})},50);
+  document.getElementById('adviceBox').innerHTML=`<strong>Guidance:</strong> ${adviceMap[top.disease]||'Please consult a qualified healthcare professional for personal medical advice.'}`;
+}
+</script>
+</body>
+</html>
